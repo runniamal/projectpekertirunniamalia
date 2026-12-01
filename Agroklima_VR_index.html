@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174c38">
+<title>Agroklima VR — Laboratorium Agroklimatologi</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+:root{--green:#174c38;--green2:#287451;--mint:#eaf4ed;--gold:#e6b84c;--ink:#20342b;--muted:#66786e;--line:#dce7df}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+header{background:linear-gradient(120deg,#123c2c,#287451);color:white;padding:22px max(20px,calc((100vw - 1180px)/2));}
+.brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-weight:700}
+h1{margin:5px 0 4px;font-size:clamp(24px,4vw,36px);line-height:1.12}header p{margin:8px 0 0;max-width:780px;color:#e4f2e9}
+main{max-width:1180px;margin:22px auto;padding:0 18px 42px}
+.toprow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pills{display:flex;gap:7px;flex-wrap:wrap}.pill{background:white;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;color:var(--muted)}
+button{border:0;border-radius:10px;background:var(--green);color:white;padding:10px 14px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.08)}button.secondary{background:white;color:var(--green);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:16px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #183c2810;overflow:hidden}
+.cardhead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cardhead h2{font-size:16px;margin:0;color:var(--green)}
+.scene-wrap{position:relative;background:#cfe8ef;min-height:430px}
+#scene{width:100%;height:430px;display:block}
+.overlay{position:absolute;left:14px;top:12px;background:#ffffffdf;backdrop-filter:blur(5px);border:1px solid #ffffff;border-radius:10px;padding:8px 11px;font-size:12px}
+.overlay strong{display:block;color:var(--green)}
+.hint{position:absolute;bottom:12px;left:12px;right:12px;background:#153e2bdc;color:white;border-radius:10px;padding:9px 12px;font-size:12px}
+.side{padding:15px}
+.control{padding:12px 0;border-bottom:1px solid #edf2ee}.control:last-child{border:0}
+.control label{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:13px}
+.control output{color:var(--green);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--green);margin:12px 0 2px}
+.small{font-size:12px;color:var(--muted)}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.metric{background:var(--mint);padding:11px;border-radius:11px}
+.metric span{display:block;font-size:11px;color:var(--muted)}.metric strong{font-size:19px;color:var(--green)}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.content{padding:15px 17px}.content h3{margin:0 0 8px;color:var(--green);font-size:15px}
+.content p{margin:6px 0;font-size:13px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;padding:12px 15px 0}
+.tab{background:#f1f6f2;color:var(--green);border:1px solid var(--line);padding:8px 11px;font-size:12px}
+.tab.active{background:var(--green);color:white}
+.panel{display:none;padding:12px 16px 16px}.panel.active{display:block}
+.question{border-top:1px solid var(--line);padding:10px 0}.question:first-child{border:0}
+.option{display:block;margin:6px 0;font-size:13px}.feedback{font-weight:700;margin-top:8px;color:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}
+@media(max-width:800px){.layout,.bottom{grid-template-columns:1fr}.scene-wrap,#scene{min-height:330px;height:330px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Laboratorium Digital · Program Studi Agroteknologi</div>
+<h1>AGROKLIMA VR</h1>
+<p>Jelajahi hubungan unsur agroklimatologi dengan kondisi pertanaman melalui simulasi 3D yang dapat dimanipulasi. Amati radiasi matahari, tutupan awan, dan ketersediaan air tanah.</p></header>
+<main>
+<div class="toprow"><div class="pills"><span class="pill">Materi: Agroklimatologi</span><span class="pill">Mode 3D interaktif</span><span class="pill">Durasi: 15–20 menit</span></div>
+<div><button id="vrBtn">Masuk Mode VR</button> <button class="secondary" id="resetBtn">Atur Ulang</button></div></div>
+<div class="layout">
+<section class="card">
+<div class="cardhead"><h2>Simulasi lahan pertanian 3D</h2><span class="small" id="modeLabel">Mode layar · seret untuk memutar</span></div>
+<div class="scene-wrap"><canvas id="scene"></canvas><div class="overlay"><strong>Kondisi simulasi</strong><span id="sceneStatus">Cerah · intensitas sedang</span></div><div class="hint">Interaksi 1: ubah elevasi matahari · Interaksi 2: atur tutupan awan · Interaksi 3: ubah kelembapan tanah. Seret tampilan untuk mengamati lahan dari sudut berbeda.</div></div>
+</section>
+<aside class="card"><div class="cardhead"><h2>Panel kendali lingkungan</h2></div><div class="side">
+<div class="control"><label for="sun">Elevasi matahari <output id="sunOut">55°</output></label><input id="sun" type="range" min="5" max="85" value="55"><div class="small">Mengubah sudut datang cahaya dan panjang bayangan pada simulasi.</div></div>
+<div class="control"><label for="cloud">Tutupan awan <output id="cloudOut">20%</output></label><input id="cloud" type="range" min="0" max="100" value="20"><div class="small">Awan yang lebih tebal mengurangi radiasi matahari yang mencapai permukaan.</div></div>
+<div class="control"><label for="soil">Kelembapan tanah <output id="soilOut">60%</output></label><input id="soil" type="range" min="0" max="100" value="60"><div class="small">Menggambarkan ketersediaan air tanah secara konseptual.</div></div>
+<div class="readout"><div class="metric"><span>Radiasi relatif</span><strong id="radMetric">80%</strong></div><div class="metric"><span>Status air tanah</span><strong id="soilMetric">Cukup</strong></div></div>
+</div></aside></div>
+<div class="bottom">
+<section class="card"><div class="cardhead"><h2>Materi inti & interpretasi</h2></div><div class="content">
+<h3>Radiasi matahari dan PAR</h3><p>Radiasi matahari merupakan sumber energi utama bagi proses fotosintesis dan memengaruhi kondisi termal lingkungan pertanaman. PAR (Photosynthetically Active Radiation) berada pada kisaran panjang gelombang sekitar <b>400–700 nm</b>.</p>
+<h3>Interpretasi kondisi saat ini</h3><p id="interpretation">Kondisi simulasi menunjukkan cahaya relatif cukup dan ketersediaan air tanah sedang. Amati perubahan ketika parameter diubah.</p>
+<p class="small">Catatan: nilai persen merupakan indeks simulasi untuk pembelajaran, bukan hasil pengukuran radiasi (misalnya µmol m⁻² s⁻¹) atau prediksi pertumbuhan tanaman.</p>
+</div></section>
+<section class="card"><div class="cardhead"><h2>Latihan pemahaman</h2><span class="small">Kuis adaptif berbasis skenario</span></div>
+<div class="tabs"><button class="tab active" data-tab="quiz">Kuis</button><button class="tab" data-tab="mission">Tantangan</button><button class="tab" data-tab="glossary">Glosarium</button></div>
+<div class="panel active" id="quiz"><div id="quizQuestion" class="question"><b>Jika tutupan awan meningkat, apa yang cenderung terjadi pada radiasi matahari yang mencapai permukaan?</b>
+<label class="option"><input type="radio" name="q" value="a"> Meningkat</label><label class="option"><input type="radio" name="q" value="b"> Menurun</label><label class="option"><input type="radio" name="q" value="c"> Selalu tetap</label><button id="checkQuiz">Periksa jawaban</button><div id="quizFeedback" class="feedback"></div></div><button class="secondary" id="newQuiz">Soal berikutnya</button></div>
+<div class="panel" id="mission"><p><b>Tantangan lapangan:</b> Atur elevasi matahari menjadi 25°, tutupan awan 70%, dan kelembapan tanah 35%. Amati perubahan indeks radiasi relatif serta status air tanah.</p><button id="missionBtn">Atur kondisi tantangan</button><p id="missionResult" class="feedback"></p></div>
+<div class="panel" id="glossary"><p><b>Radiasi matahari:</b> energi elektromagnetik yang dipancarkan matahari.</p><p><b>PAR:</b> bagian spektrum radiasi 400–700 nm yang digunakan dalam fotosintesis.</p><p><b>Elevasi matahari:</b> sudut ketinggian matahari terhadap horizon.</p><p><b>Kelembapan tanah:</b> kandungan air dalam tanah yang tersedia bagi tanaman.</p></div>
+</section></div>
+<footer>Media pembelajaran interaktif Agroklimatologi · Simulasi konseptual untuk kegiatan belajar · Bukan alat ukur lapangan</footer>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbfe3ed); scene.fog=new THREE.Fog(0xbfe3ed,18,38);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100); camera.position.set(8,7,11); camera.lookAt(0,1,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x718c54,2));
+const sunLight=new THREE.DirectionalLight(0xfff0c2,2.6); sunLight.position.set(5,9,4); sunLight.castShadow=true; scene.add(sunLight);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(24,24),new THREE.MeshStandardMaterial({color:0x7ca96a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const soil=new THREE.Mesh(new THREE.BoxGeometry(12,.22,8),new THREE.MeshStandardMaterial({color:0x8d6946}));soil.position.y=.08;soil.receiveShadow=true;scene.add(soil);
+const cropGroup=new THREE.Group();scene.add(cropGroup);
+function makePlant(x,z,scale=1){
+ const g=new THREE.Group();
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,1.05*scale,8),new THREE.MeshStandardMaterial({color:0x347a3c}));stem.position.y=.65*scale;stem.castShadow=true;g.add(stem);
+ for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.28*scale,10,7),new THREE.MeshStandardMaterial({color:i%2?0x4d9a46:0x70ae50,roughness:.8}));leaf.scale.set(1.4,.35,.55);leaf.position.set((i%2?1:-1)*.22*scale,(.45+i*.13)*scale,(i-2)*.06*scale);leaf.rotation.z=(i%2?-.35:.35);leaf.castShadow=true;g.add(leaf);}
+ g.position.set(x,0,z);cropGroup.add(g);
+}
+for(let r=0;r<4;r++)for(let c=0;c<7;c++)makePlant(-4.5+c*1.45,-2.8+r*1.65,.8+((r+c)%3)*.08);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),new THREE.MeshBasicMaterial({color:0xffc94f}));scene.add(sunBall);
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+function puff(x,y,z,s){const m=new THREE.Mesh(new THREE.SphereGeometry(s,14,10),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));m.position.set(x,y,z);cloudGroup.add(m);}
+for(let i=0;i<7;i++)puff(-2.8+i*.55,5.8+(i%2)*.25,-1.5,.62+(i%3)*.12);
+const shadowMat=new THREE.MeshBasicMaterial({color:0x31442b,transparent:true,opacity:.18});
+const plantShadow=new THREE.Mesh(new THREE.CircleGeometry(1.2,32),shadowMat);plantShadow.rotation.x=-Math.PI/2;plantShadow.position.set(1,.205,1);scene.add(plantShadow);
+let dragging=false,lastX=0,lastY=0,rotY=.55,rotX=-.28;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;rotY+=(e.clientX-lastX)*.006;rotX=Math.max(-.9,Math.min(.2,rotX+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(canvas);resize();
+const $=id=>document.getElementById(id);
+function update(){
+ const sun=+$('sun').value,cloud=+$('cloud').value,soilV=+$('soil').value;
+ $('sunOut').textContent=sun+'°';$('cloudOut').textContent=cloud+'%';$('soilOut').textContent=soilV+'%';
+ const rel=Math.round((.35+.65*Math.sin(sun*Math.PI/180))*(1-cloud/125)*100);
+ $('radMetric').textContent=rel+'%';
+ const status=soilV<30?'Rendah':soilV<65?'Cukup':'Tinggi';$('soilMetric').textContent=status;
+ $('sceneStatus').textContent=(cloud>65?'Berawan tebal':cloud>30?'Berawan':'Cerah')+' · radiasi relatif '+rel+'%';
+ cloudGroup.visible=cloud>8;cloudGroup.scale.setScalar(.65+cloud/160);
+ sunBall.position.set(7*Math.cos(sun*Math.PI/180),2+6*Math.sin(sun*Math.PI/180),-3);
+ sunLight.position.copy(sunBall.position);sunLight.intensity=.55+rel/55;
+ plantShadow.scale.set(1.6+(85-sun)/35,1,1.6+(85-sun)/35);plantShadow.position.x=1+(85-sun)/18;
+ let msg=rel>70?'Radiasi relatif tinggi. Amati bahwa kebutuhan cahaya dan titik jenuh berbeda antarspesies tanaman.':rel>40?'Radiasi relatif sedang. Kondisi aktual tanaman juga dipengaruhi air, suhu, dan karakteristik tanaman.':'Radiasi relatif rendah. Tutupan awan dan sudut matahari mengurangi energi yang mencapai permukaan.';
+ msg+=soilV<30?' Kelembapan tanah rendah; tanaman berpotensi mengalami keterbatasan air.':soilV>70?' Kelembapan tanah tinggi; pastikan drainase memadai.':' Ketersediaan air tanah pada simulasi berada pada tingkat sedang.';
+ $('interpretation').textContent=msg;
+}
+['sun','cloud','soil'].forEach(id=>$(id).addEventListener('input',update));
+$('resetBtn').onclick=()=>{$('sun').value=55;$('cloud').value=20;$('soil').value=60;update()};
+$('missionBtn').onclick=()=>{$('sun').value=25;$('cloud').value=70;$('soil').value=35;update();$('missionResult').textContent='Tantangan diterapkan. Jelaskan mengapa radiasi relatif dan ketersediaan air berubah.'};
+update();
+const questions=[
+{q:'Jika tutupan awan meningkat, apa yang cenderung terjadi pada radiasi matahari yang mencapai permukaan?',a:['Meningkat','Menurun','Selalu tetap'],c:1,why:'Awan memantulkan dan menyerap sebagian radiasi sehingga radiasi yang mencapai permukaan umumnya berkurang.'},
+{q:'Rentang panjang gelombang PAR yang umum digunakan dalam kajian fotosintesis adalah ...',a:['100–300 nm','400–700 nm','800–1200 nm'],c:1,why:'PAR berada pada kisaran 400–700 nm.'},
+{q:'Mengapa kelembapan tanah perlu dipertimbangkan bersama radiasi matahari?',a:['Karena air mendukung proses fisiologis tanaman','Karena air menentukan panjang gelombang PAR','Karena air menghilangkan seluruh radiasi'],c:0,why:'Air diperlukan dalam proses fisiologis dan fotosintesis; respons tanaman dipengaruhi lebih dari satu unsur lingkungan.'}
+];let qi=0;
+function loadQ(){const q=questions[qi];$('quizQuestion').querySelector('b').textContent=q.q;const labels=$('quizQuestion').querySelectorAll('.option');labels.forEach((l,i)=>{l.innerHTML='<input type="radio" name="q" value="'+i+'"> '+q.a[i]});$('quizFeedback').textContent='';}
+$('checkQuiz').onclick=()=>{const sel=document.querySelector('input[name=q]:checked');if(!sel){$('quizFeedback').textContent='Pilih jawaban terlebih dahulu.';return;}const q=questions[qi];$('quizFeedback').textContent=(+sel.value===q.c?'Benar. ':'Belum tepat. ')+q.why};
+$('newQuiz').onclick=()=>{qi=(qi+1)%questions.length;loadQ()};loadQ();
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+let xrSession=null;
+$('vrBtn').onclick=async()=>{
+ try{
+ if(!navigator.xr){$('modeLabel').textContent='WebXR tidak didukung browser ini';return;}
+ const supported=await navigator.xr.isSessionSupported('immersive-vr');
+ if(!supported){$('modeLabel').textContent='Mode VR memerlukan headset/browser WebXR yang kompatibel';return;}
+ xrSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+ await renderer.xr.setSession(xrSession);$('modeLabel').textContent='Mode VR aktif — gunakan kontrol headset';
+ xrSession.addEventListener('end',()=>{$('modeLabel').textContent='Mode layar · seret untuk memutar';xrSession=null;});
+ }catch(e){$('modeLabel').textContent='VR tidak dapat dimulai: '+e.message;}
+};
+function animate(){requestAnimationFrame(animate);if(!renderer.xr.isPresenting){const radius=13;camera.position.x=radius*Math.sin(rotY);camera.position.z=radius*Math.cos(rotY);camera.position.y=6+rotX*5;camera.lookAt(0,1.2,0);}renderer.render(scene,camera);}
+animate();
+})();
+</script>
+</body></html>
